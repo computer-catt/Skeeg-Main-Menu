@@ -4,6 +4,7 @@ using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
 using System.IO;
+using BepInEx.Configuration;
 using UnityEngine;
 
 namespace SkeegMainMenu;
@@ -22,23 +23,102 @@ public class SkeegMainMenu : BaseUnityPlugin {
     public AssetBundle eegs;
     public GameObject skeegAsset;
     public AudioClip eegNoises;
-
-    public string assetBundleName = "skeeg";
     
-    public string gameobjectName = "Eegvil skeeg.";
-    public Vector3 assetPosition = Vector3.zero;
+    // General
+    public readonly ConfigEntry<float> PlayerSpeenSpeed;
+    public readonly ConfigEntry<bool> OverrideMusic;
 
-    public float cameraFov = 95;
-    public Vector3 playerParentPosition = Vector3.zero;
-    public Vector3 playerParentRotation = Vector3.zero;
+    // Dev
+    public readonly ConfigEntry<string> DevNote;
     
-    public Vector3 playerPosition = new(0f, 1.4f, -8f);
-    public Vector3 playerEulerAngles = new(-25, 0, 0);
+    public readonly ConfigEntry<string> AssetBundleName;
+    public readonly ConfigEntry<string> AssetBundleLoadPath;
     
-    public Color backgroundColor = Color.black;
+    public readonly ConfigEntry<string> GameobjectName;
+    public readonly ConfigEntry<Vector3> GameobjectPosition;
 
-    public float playerSpeenSpeed = -30f;
-    public float skeegahedronSpeenSpeed = 45f;
+    public readonly ConfigEntry<float> CameraFov;
+    public readonly ConfigEntry<Vector3> PlayerParentPosition;
+    public readonly ConfigEntry<Vector3> PlayerParentRotation;
+
+    public readonly ConfigEntry<Vector3> PlayerPosition;
+    public readonly ConfigEntry<Vector3> PlayerEulerAngles;
+    
+    public readonly ConfigEntry<Color> BackgroundColor;
+
+    public readonly ConfigEntry<float> SkeegahedronSpeenSpeed;
+
+    
+    public SkeegMainMenu() { /* bind settings */
+        
+        PlayerSpeenSpeed = Config.Bind("General",
+            "Speen speed",
+            -30f,
+            "the speed at which you speen measured in degrees per second");
+        
+        OverrideMusic = Config.Bind("General",
+            "Override music", 
+            true,
+            "allows you to disable overriding music");
+
+        DevNote = Config.Bind("Dev", "Note", "Use config file to edit these");
+        
+        AssetBundleName = Config.Bind("Dev",
+            "Assetbundle name",
+            "skeeg",
+            "This is relative to the plugin dll filepath");
+
+        AssetBundleLoadPath = Config.Bind("Dev",
+            "Assetbundle load path",
+            "",
+            "Defaults to the path of the plugin dll");
+        
+        GameobjectName = Config.Bind("Dev",
+            "Gameobject name",
+            "Eegvil skeeg.",
+            "Name of the game object that is instantiated from the assetbundle, completely pointless option tbh"); 
+        
+        GameobjectPosition = Config.Bind("Dev",
+            "Gameobject position",
+            Vector3.zero,
+            "Position of the gameobject in the scene");
+        
+        CameraFov = Config.Bind("Dev",
+            "Camera fov",
+            95f,
+            "Fov of the camera in the menu");
+        
+                
+        PlayerParentPosition = Config.Bind("Dev",
+            "Camera parent position",
+            Vector3.zero,
+            "position of the parent of the camera object obviously");
+                
+        PlayerParentRotation = Config.Bind("Dev",
+            "Camera parent rotation",
+            Vector3.zero,
+            "rotation of the parent of the camera object obviously");
+        
+        PlayerPosition = Config.Bind("Dev",
+            "Camera position",
+            new Vector3(0f, 1.4f, -8f),
+            "position of the the camera object obviously");
+        
+        PlayerEulerAngles = Config.Bind("Dev",
+            "Camera rotation",
+            new Vector3(-25, 0, 0),
+            "rotation of the the camera object obviously");
+        
+        BackgroundColor = Config.Bind("Dev",
+            "Background color",
+            Color.black,
+            "guess");
+        
+        SkeegahedronSpeenSpeed = Config.Bind("Dev",
+            "Skeegahedron speen speed",
+            45f,
+            "the speed at which the little keegs spin around the big keeg measured in degrees per second");
+    }
     
     private void Awake() {
         if (Instance != null) {
@@ -51,7 +131,10 @@ public class SkeegMainMenu : BaseUnityPlugin {
         Logger.LogInfo($"Loading {MyPluginInfo.PLUGIN_GUID}.");
         Harmoneeg = new Harmony($"at.kibbyc.{MyPluginInfo.PLUGIN_GUID}");
         try {
-            LoadAssetBundle(Path.Join(Path.GetDirectoryName(Info.Location), assetBundleName));
+            string customPath = AssetBundleLoadPath.Value;
+            LoadAssetBundle(!string.IsNullOrEmpty(customPath) ? 
+                customPath : 
+                Path.Join(Path.GetDirectoryName(Info.Location), AssetBundleName.Value));
             LoadAssetsFromBundle();
         }
         catch (Exception e) {
@@ -118,7 +201,7 @@ public class SkeegMainMenu : BaseUnityPlugin {
             Logger.LogWarning("Startroom doesnt have startroom component");
         
         LoadSkeegModel(Instance.skeegAsset, startRoom);
-        DoSkeegMusic(Instance.eegNoises);
+        if (Instance.OverrideMusic.Value) DoSkeegMusic(Instance.eegNoises);
         DoCameraOverrides();
         SetEnviornmentColor();
         // the lobby landscape has a script which restores from the halloween env on disable, this runs it
@@ -127,8 +210,8 @@ public class SkeegMainMenu : BaseUnityPlugin {
     
     private static void LoadSkeegModel(GameObject skeeger, Transform startRoom) {
         GameObject skeeg = Instantiate(skeeger, startRoom);
-        skeeg.transform.position = Instance.assetPosition;
-        skeeg.name = Instance.gameobjectName;
+        skeeg.transform.position = Instance.GameobjectPosition.Value;
+        skeeg.name = Instance.GameobjectName.Value;
         Logger.LogInfo("Skeeg initialized.");
         TrySpinNestedSpeener(skeeg);
     }
@@ -136,7 +219,7 @@ public class SkeegMainMenu : BaseUnityPlugin {
     // try to apply a spinner to the rotating keegsahedron
     private static void TrySpinNestedSpeener(GameObject skeeg) {
         try {
-            skeeg.transform.Find("Keedge").Find("Speener").gameObject.AddComponent<EegSpinner>().eegspinning = Instance.skeegahedronSpeenSpeed;
+            skeeg.transform.Find("Keedge").Find("Speener").gameObject.AddComponent<EegSpinner>().eegspinning = Instance.SkeegahedronSpeenSpeed.Value;
         }
         catch (Exception e) {
             Logger.LogWarning("You've changed the keeg assetbundle without keeping the spinner at \"asset/Keedge/Speener\"! this resulted in failing to put a eegspinner onto the speener element.");
@@ -153,18 +236,18 @@ public class SkeegMainMenu : BaseUnityPlugin {
         }
         CameraNoPlayerTarget target = CameraNoPlayerTarget.instance;
         
-        target.GetComponent<Camera>().fieldOfView = Instance.cameraFov;
+        target.GetComponent<Camera>().fieldOfView = Instance.CameraFov.Value;
         
         Transform cameraTargetParent = target.transform.parent;
-        cameraTargetParent.localPosition = Instance.playerParentPosition;
-        cameraTargetParent.localEulerAngles = Instance.playerParentRotation;
+        cameraTargetParent.localPosition = Instance.PlayerParentPosition.Value;
+        cameraTargetParent.localEulerAngles = Instance.PlayerParentRotation.Value;
         
         Transform cameraTargetTransform = target.transform;
-        cameraTargetTransform.position = Instance.playerPosition;
-        cameraTargetTransform.localEulerAngles = Instance.playerEulerAngles;
+        cameraTargetTransform.position = Instance.PlayerPosition.Value;
+        cameraTargetTransform.localEulerAngles = Instance.PlayerEulerAngles.Value;
         
         // finally the cherry on the cake
-        cameraTargetParent.gameObject.AddComponent<EegSpinner>().eegspinning = Instance.playerSpeenSpeed;
+        cameraTargetParent.gameObject.AddComponent<EegSpinner>().eegspinning = Instance.PlayerSpeenSpeed.Value;
     }
     
     public static void SetEnviornmentColor() {
@@ -184,7 +267,7 @@ public class SkeegMainMenu : BaseUnityPlugin {
         //LevelGenerator.Instance.Level.FogColor = Color.black;
         
         ref Color color = ref AccessTools.FieldRefAccess<EnvironmentDirector, Color>(nameof(EnvironmentDirector.FogColor))(EnvironmentDirector.Instance);
-        color = Instance.backgroundColor; // Color.black;
+        color = Instance.BackgroundColor.Value;
     }
     
     private static void DoSkeegMusic(AudioClip skeegMusic = null) {
