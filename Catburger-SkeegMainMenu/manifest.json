@@ -1,0 +1,9 @@
+{
+    "name": "SkeegMainMenu",
+    "version_number": "1.1.0",
+    "website_url": "https://github.com/computer-catt/Skeeg-Main-Menu",
+    "description": "R.E.P.O mod to replace the main menu and lobby menu enviornments with a stupid lookin cat.",
+    "dependencies": [
+      "BepInEx-BepInExPack-5.4.2305"
+    ]
+  }

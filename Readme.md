@@ -14,7 +14,7 @@ https://www.youtube.com/watch?v=BcjPCjxsCZo
 
 ## installing
 
-to install automatically you can use [r2modman](https://r2modman.com/download-latest/) or [gale](https://github.com/Kesomannen/gale)
+to install automatically you can use [r2modman](https://github.com/ebkr/r2modmanPlus/releases/latest) or [gale](https://github.com/Kesomannen/gale)
 
 To do it manually do this:
 1. **Ensure you have BepInEx installed**
